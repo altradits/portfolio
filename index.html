@@ -1086,7 +1086,10 @@
                 nav.style.paddingTop = '';
                 nav.style.paddingBottom = '';
                 if (logo) logo.style.height = '';
-                if (cta) cta.style.padding = '';
+                if (cta) {
+                    cta.style.padding = '';
+                    cta.style.borderRadius = '';
+                }
                 return;
             }
             const e = p * p * (3 - 2 * p);
@@ -1103,7 +1106,10 @@
             nav.style.paddingTop = `${pad.toFixed(1)}px`;
             nav.style.paddingBottom = `${pad.toFixed(1)}px`;
             if (logo) logo.style.height = `${(41.6 - 11.6 * e).toFixed(1)}px`;
-            if (cta) cta.style.padding = `${(0.65 - 0.15 * e).toFixed(2)}rem ${(1 - 0.2 * e).toFixed(2)}rem`;
+            if (cta) {
+                cta.style.padding = `${(0.65 - 0.15 * e).toFixed(2)}rem ${(1 - 0.2 * e).toFixed(2)}rem`;
+                cta.style.borderRadius = `${Math.round(3 + (999 - 3) * e)}px`;
+            }
         };
         window.addEventListener('scroll', () => {
             if (!tick) {

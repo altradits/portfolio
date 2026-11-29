@@ -81,13 +81,6 @@ button {
   transform: none;
 }
 
-.site-nav > div:last-child > a {
-  border-radius: 3px !important;
-  box-shadow: none !important;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 .mobile-menu {
   border-radius: 4px !important;
 }
@@ -811,7 +804,7 @@ button {
   align-items: center;
   justify-content: center;
   padding: 0.65rem 1rem;
-  border-radius: 3px !important;
+  border-radius: 3px;
   box-shadow: none !important;
   font-size: 0.82rem !important;
   letter-spacing: 0;
