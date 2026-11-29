@@ -1,0 +1,22 @@
+# Files kept in the repo but excluded from Vercel deployments.
+# (theme/style.css and theme/assets/* are referenced by the live site and MUST keep deploying.)
+
+# WordPress theme templates: Vercel serves them as plaintext and the static site never uses them.
+theme/header.php
+theme/footer.php
+theme/index.php
+
+# Dev preview page and CV generator tool: not linked from the live site.
+test-logo-preview.html
+assets/Resume/generate_cv.html
+
+# Docs and tooling metadata: not part of the website.
+README.md
+BRAND_IDENTITY_GUIDELINES.md
+skills-lock.json
+agent/
+
+# Local-only and OS files (also gitignored, listed here for `vercel deploy` from a dirty tree).
+.env*
+.vercel/
+.DS_Store
