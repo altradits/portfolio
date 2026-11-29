@@ -125,25 +125,7 @@ button {
   animation: portrait-arrive 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-#hero-plasticity-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0.32;
-}
-
-#hero-3d {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0.9;
-}
+/* (hero canvases removed: the footer coin is the only 3D object) */
 
 .hero-copy {
   max-width: 1440px;
@@ -355,27 +337,6 @@ button {
 
 /* ---------- Shared components ---------- */
 
-.tag-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tag-list li {
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--portfolio-line);
-  border-radius: 2px;
-  background: #f5f7f7;
-  color: #45515d;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
 .btn-primary,
 .btn-secondary {
   display: inline-flex;
@@ -578,10 +539,6 @@ button {
   color: #3f4a54;
   font-size: 0.96rem;
   line-height: 1.7;
-}
-
-.work-body .tag-list {
-  margin: 1rem 0 1.5rem;
 }
 
 .work-body .work-cta {
@@ -991,9 +948,6 @@ button {
     transition-duration: 0.01ms !important;
   }
 
-  #hero-plasticity-canvas {
-    display: none;
-  }
 }
 
 /* ---------- Motion graphics: tech ticker ---------- */
@@ -1165,89 +1119,35 @@ button {
   }
 }
 
-/* ---------- Section 3D marks (decorative, JS-gated) ---------- */
+/* ---------- Footer coin (the only 3D object, JS-gated) ---------- */
 
-.fx3d {
+.footer-coin {
   display: block;
-  width: 160px;
-  height: 160px;
-  margin: 0 auto 1.25rem;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto;
   pointer-events: auto;
   touch-action: pan-y;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .fx3d {
+  .footer-coin {
     cursor: grab;
   }
 
-  .fx3d:active {
+  .footer-coin:active {
     cursor: grabbing;
   }
 }
 
-.site-main > section:not(.portfolio-hero) {
-  position: relative;
-}
-
 @media (min-width: 1024px) {
-  .fx3d {
-    position: absolute;
-    z-index: 0;
-    margin: 0;
-    width: 210px;
-    height: 210px;
-    top: 6rem;
-    right: clamp(1.25rem, 4vw, 4rem);
+  .footer-coin {
+    width: 172px;
+    height: 172px;
   }
 }
 
-@media (min-width: 1600px) {
-  .fx3d {
-    width: 260px;
-    height: 260px;
-  }
-}
-
-/* ---------- Featured case meta ---------- */
-
-.work-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem 1.5rem;
-  width: 100%;
-  margin: 1.25rem 0 0;
-}
-
-.work-meta div {
-  margin: 0;
-}
-
-.work-meta dt {
-  margin: 0 0 0.15rem;
-  color: var(--portfolio-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.work-meta dd {
-  margin: 0;
-  color: var(--portfolio-ink);
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-
-.live-dot {
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.45rem;
-  border-radius: 50%;
-  background: #16a34a;
-  animation: live-pulse 2s ease-in-out infinite;
-}
+/* Pulsing dot shared by the live badges. */
 
 @keyframes live-pulse {
   0%,
@@ -1302,17 +1202,7 @@ button {
   }
 }
 
-@media (max-width: 640px) {
-  .work-meta {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
-    animation: none;
-  }
-
   .media-live i {
     animation: none;
   }
@@ -1360,9 +1250,11 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.6rem;
   height: 100%;
-  padding: 1.5rem 1rem;
+  min-height: 11rem;
+  padding: 1.75rem 1rem;
   border: 1px solid rgba(16, 24, 32, 0.13);
   border-radius: 4px;
   background: #fff;
@@ -1378,8 +1270,8 @@ button {
 }
 
 .oss-tiles img {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 
@@ -1387,12 +1279,6 @@ button {
   color: var(--portfolio-ink);
   font-size: 0.95rem;
   font-weight: 700;
-}
-
-.oss-tiles small {
-  color: var(--portfolio-muted);
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
 }
 
 .oss-track-note {

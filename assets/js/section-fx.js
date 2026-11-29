@@ -1,10 +1,10 @@
 /* ============================================================================
- * section-fx.js — one small three.js mark per portfolio section.
+ * section-fx.js — the footer Bitcoin coin, the page's only three.js object.
  *
- * Decorative only: every canvas is aria-hidden and pointer-events:none.
- * Each scene lazy-inits when scrolled near, pauses when offscreen, and
- * renders a single static frame under prefers-reduced-motion. Any failure
- * (no WebGL, CDN blocked) leaves the page untouched.
+ * Decorative and aria-hidden: it lazy-inits when scrolled near, pauses
+ * when offscreen, answers pointer and scroll, and renders a single static
+ * frame under prefers-reduced-motion. Any failure (no WebGL, CDN blocked)
+ * leaves the page untouched.
  * ========================================================================== */
 
 // ---- Config ----------------------------------------------------------------
@@ -13,10 +13,6 @@ const THREE_URL = 'three'; // resolved by the page importmap (pinned three@0.160
 const LOAD_TIMEOUT_MS = 6000;
 const MAX_PIXEL_RATIO = 2;
 
-const BLUE = '#4A6FC3';
-const CORAL = '#E55252';
-const ZINC = '#8b8fa3';
-const GOLD = '#c9a227';
 const GOLD_DARK = '#8a6d1c';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -102,80 +98,6 @@ function sizeToCanvas(renderer, camera) {
 // ---- Builders ----------------------------------------------------------------
 // Each builder fills the scene and returns update(t, dt) or null for static.
 
-// solutions — "Build for more markets": three tilted orbital tracks, one glowing
-// satellite each (payments, Go systems, integrations).
-function buildOrbits(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const sats = [];
-    const tracks = [
-        { r: 1.45, color: BLUE, speed: 0.55, tilt: [0.5, 0.0, 0.25] },
-        { r: 1.05, color: CORAL, speed: 0.8, tilt: [-0.35, 0.4, -0.2] },
-        { r: 0.68, color: ZINC, speed: 1.1, tilt: [0.3, -0.5, 0.45] },
-    ];
-    tracks.forEach((track, i) => {
-        const ringPivot = new THREE.Group();
-        ringPivot.rotation.set(track.tilt[0], track.tilt[1], track.tilt[2]);
-        const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(track.r, 0.028, 12, 72),
-            new THREE.MeshStandardMaterial({ color: track.color, roughness: 0.35, metalness: 0.25 })
-        );
-        ringPivot.add(ring);
-        const sat = new THREE.Mesh(
-            new THREE.SphereGeometry(0.09, 24, 24),
-            new THREE.MeshStandardMaterial({
-                color: track.color,
-                emissive: track.color,
-                emissiveIntensity: 1.6,
-                roughness: 0.4,
-                metalness: 0,
-            })
-        );
-        ringPivot.add(sat);
-        group.add(ringPivot);
-        sats.push({ pivot: ringPivot, sat, r: track.r, speed: track.speed, a: (i * Math.PI * 2) / 3 });
-    });
-    return (t, dt, s, px, py, e) => {
-        group.rotation.y = Math.sin(t * 0.15) * 0.3 + s * 0.9;
-        group.rotation.x = py * 0.35;
-        sats.forEach((st) => {
-            st.a += dt * st.speed * (1 + e * 2);
-            st.sat.position.set(Math.cos(st.a) * st.r, Math.sin(st.a) * st.r, 0);
-        });
-    };
-}
-
-// deployments — "Built. Shipped. Live.": six blocks ascending like steps with a
-// pulse of light travelling upward.
-function buildBlocks(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const mats = [];
-    const geo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
-    for (let i = 0; i < 6; i++) {
-        const mat = new THREE.MeshStandardMaterial({
-            color: i === 5 ? CORAL : BLUE,
-            roughness: 0.42,
-            metalness: 0.1,
-            emissive: CORAL,
-            emissiveIntensity: 0,
-        });
-        const block = new THREE.Mesh(geo, mat);
-        block.position.set((i - 2.5) * 0.62, i * 0.28 - 0.72, 0);
-        group.add(block);
-        mats.push(mat);
-    }
-    group.rotation.y = -0.35;
-    return (t, dt, s, px, py, e) => {
-        group.rotation.y = -0.35 + Math.sin(t * 0.2) * 0.12 + s * 0.5;
-        group.rotation.x = py * 0.2;
-        group.position.y = Math.sin(t * 0.8) * (0.05 + e * 0.1);
-        mats.forEach((mat, i) => {
-            mat.emissiveIntensity = Math.max(0, Math.sin(t * (2 + e * 3) - i * 0.7)) * (0.9 + e * 0.6);
-        });
-    };
-}
-
 // Drawn "B" with two strokes so the coin never depends on a font having U+20BF.
 function bitcoinFaceTexture(THREE) {
     const S = 256;
@@ -207,7 +129,7 @@ function bitcoinFaceTexture(THREE) {
     return tex;
 }
 
-// protocols — open Bitcoin/Lightning work: a slowly spinning gold coin.
+// The footer coin: a slowly spinning gold piece. Answers scroll + pointer.
 function buildCoin(THREE, scene, renderer) {
     scene.environment = makeEnvMap(THREE, renderer);
     const group = new THREE.Group();
@@ -249,57 +171,10 @@ function buildCoin(THREE, scene, renderer) {
     };
 }
 
-// contact — "Send your brief": a beacon orb with slow expanding pings.
-function buildBeacon(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.28, 32, 32),
-        new THREE.MeshStandardMaterial({
-            color: CORAL,
-            emissive: CORAL,
-            emissiveIntensity: 2.0,
-            roughness: 0.35,
-            metalness: 0,
-        })
-    );
-    group.add(orb);
-    const rings = [];
-    for (let i = 0; i < 3; i++) {
-        const mat = new THREE.MeshBasicMaterial({
-            color: CORAL,
-            transparent: true,
-            opacity: 0,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-        });
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1.0, 64), mat);
-        group.add(ring);
-        rings.push({ mesh: ring, mat, phase: i / 3 });
-    }
-    const PERIOD = 2.5; // seconds per ping: slow, comfort-safe
-    let pingPhase = 0;
-    return (t, dt, s, px, py, e) => {
-        pingPhase += dt * (1 + e * 1.5);
-        orb.material.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.3 + e * 0.8;
-        const orbScale = 1 + e * 0.3;
-        orb.scale.set(orbScale, orbScale, orbScale);
-        rings.forEach((r) => {
-            const k = ((pingPhase / PERIOD) + r.phase + s * 0.15) % 1;
-            const size = 0.3 + k * 1.6;
-            r.mesh.scale.set(size, size, size);
-            r.mat.opacity = (1 - k) * 0.75;
-        });
-    };
-}
-
 // ---- Engine ------------------------------------------------------------------
 
 const BUILDERS = {
-    orbits: buildOrbits,
-    blocks: buildBlocks,
     coin: buildCoin,
-    beacon: buildBeacon,
 };
 
 const live = [];
@@ -381,7 +256,7 @@ function initScene(THREE, canvas) {
 }
 
 async function boot() {
-    const canvases = Array.from(document.querySelectorAll('canvas.fx3d[data-fx]'));
+    const canvases = Array.from(document.querySelectorAll('canvas.footer-coin[data-fx]'));
     if (!canvases.length) return;
     const start = async (canvas) => {
         if (canvas.dataset.fxInit) return;
