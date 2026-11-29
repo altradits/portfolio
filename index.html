@@ -13,6 +13,10 @@
         <meta property="og:description" content="Bitcoin payments, Go systems, and digital products built for real world use. Every project linked here is live.">
         <meta property="og:url" content="https://altradits-portfolio.vercel.app/">
         <meta property="og:image" content="https://altradits-portfolio.vercel.app/theme/assets/logo.png">
+        <meta property="og:image:alt" content="Altradits logo">
+        <meta name="theme-color" content="#FAFAFA">
+        <link rel="apple-touch-icon" href="theme/assets/favicon.png">
+        <link rel="preload" as="image" href="assets/images/optimized/hero-stanley-1600.jpg" fetchpriority="high">
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="Stanley Chege Thuita | Bitcoin Rails and Go Systems">
         <meta name="twitter:description" content="Bitcoin payments, Go systems, and digital products built for real world use. Every project linked here is live.">
@@ -133,6 +137,39 @@
             </ul>
         </div>
     </section>
+
+    <div class="ticker">
+        <div class="ticker-track">
+            <ul class="ticker-list">
+                <li>Lightning Network</li>
+                <li>LND</li>
+                <li>LNURL pay</li>
+                <li>WebLN</li>
+                <li>M-Pesa Daraja</li>
+                <li>Go standard library</li>
+                <li>REST APIs</li>
+                <li>Microservices</li>
+                <li>Docker</li>
+                <li>Regtest</li>
+                <li>Mobile money</li>
+                <li>Bitcoin protocol</li>
+            </ul>
+            <ul class="ticker-list" aria-hidden="true">
+                <li>Lightning Network</li>
+                <li>LND</li>
+                <li>LNURL pay</li>
+                <li>WebLN</li>
+                <li>M-Pesa Daraja</li>
+                <li>Go standard library</li>
+                <li>REST APIs</li>
+                <li>Microservices</li>
+                <li>Docker</li>
+                <li>Regtest</li>
+                <li>Mobile money</li>
+                <li>Bitcoin protocol</li>
+            </ul>
+        </div>
+    </div>
 
     <!-- 1. CAPABILITIES (#solutions - What I Build For Your Business) -->
     <section id="solutions" class="py-24 sm:py-32 px-4 sm:px-8 lg:px-12 w-full border-t border-zinc-200/80 bg-[#FAFAFA]" aria-label="Capabilities">
@@ -890,8 +927,60 @@
         }
     }
 
+    // Subtle scroll reveals: one key element per section. Content stays visible
+    // without JS and under prefers-reduced-motion (progressive enhancement).
+    const initializeReveals = () => {
+        if (!('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const targets = document.querySelectorAll(
+            '.site-main > section:not(.portfolio-hero) > div:first-child > div:first-child, .work-featured, .contact-card'
+        );
+        if (!targets.length) return;
+        document.documentElement.classList.add('reveal-init');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-in');
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.15 });
+        targets.forEach((target) => {
+            target.classList.add('will-reveal');
+            observer.observe(target);
+        });
+    };
+
+    // Count-up stats. Final values already sit in the HTML; JS only animates.
+    const initializeCounters = () => {
+        if (!('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const nums = document.querySelectorAll('.stat-num');
+        if (!nums.length) return;
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                observer.unobserve(entry.target);
+                const el = entry.target;
+                const end = parseInt(el.textContent, 10);
+                if (isNaN(end)) return;
+                const started = performance.now();
+                const duration = 900;
+                const tick = (now) => {
+                    const k = Math.min(1, (now - started) / duration);
+                    const ease = 1 - Math.pow(1 - k, 3);
+                    el.textContent = String(Math.round(end * ease));
+                    if (k < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            });
+        }, { threshold: 0.6 });
+        nums.forEach((num) => observer.observe(num));
+    };
+
     const initializeHero = () => {
         new HeroPlasticityEngine('hero-plasticity-canvas', 'hero-tilt-card');
+        initializeReveals();
+        initializeCounters();
     };
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeHero, { once: true });

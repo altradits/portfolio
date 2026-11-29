@@ -1194,3 +1194,110 @@ button {
     display: none;
   }
 }
+
+/* ---------- Motion graphics: tech ticker ---------- */
+
+.ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--portfolio-line);
+  background: #fff;
+  padding: 1rem 0;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 38s linear infinite;
+}
+
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-list {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  margin: 0;
+  padding: 0 3rem 0 0;
+  list-style: none;
+}
+
+.ticker-list li {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  color: var(--portfolio-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ticker-list li::after {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--portfolio-coral);
+  content: '';
+  opacity: 0.55;
+}
+
+@keyframes ticker-scroll {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Motion graphics: scroll reveals (JS-gated) ---------- */
+
+.reveal-init .will-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal-init .will-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Motion graphics: card media hover ---------- */
+
+.work-media img {
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.work-card:hover .work-media img,
+.work-featured:hover .work-media img {
+  transform: scale(1.04);
+}
+
+/* ---------- Type refinements ---------- */
+
+.hero-copy h1,
+.site-main > section:not(.portfolio-hero) h2 {
+  text-wrap: balance;
+}
+
+.contact-links a {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: none;
+  }
+
+  .ticker-list {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 3rem;
+    padding: 0;
+  }
+
+  .ticker-list[aria-hidden='true'] {
+    display: none;
+  }
+}
