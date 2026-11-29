@@ -135,11 +135,11 @@ function buildOrbits(THREE, scene) {
         group.add(ringPivot);
         sats.push({ pivot: ringPivot, sat, r: track.r, speed: track.speed, a: (i * Math.PI * 2) / 3 });
     });
-    return (t, dt) => {
-        group.rotation.y = Math.sin(t * 0.15) * 0.3;
-        sats.forEach((s) => {
-            s.a += dt * s.speed;
-            s.sat.position.set(Math.cos(s.a) * s.r, Math.sin(s.a) * s.r, 0);
+    return (t, dt, s) => {
+        group.rotation.y = Math.sin(t * 0.15) * 0.3 + (s || 0) * 0.9;
+        sats.forEach((st) => {
+            st.a += dt * st.speed;
+            st.sat.position.set(Math.cos(st.a) * st.r, Math.sin(st.a) * st.r, 0);
         });
     };
 }
@@ -165,8 +165,8 @@ function buildBlocks(THREE, scene) {
         mats.push(mat);
     }
     group.rotation.y = -0.35;
-    return (t) => {
-        group.rotation.y = -0.35 + Math.sin(t * 0.2) * 0.12;
+    return (t, dt, s) => {
+        group.rotation.y = -0.35 + Math.sin(t * 0.2) * 0.12 + (s || 0) * 0.5;
         group.position.y = Math.sin(t * 0.8) * 0.05;
         mats.forEach((mat, i) => {
             mat.emissiveIntensity = Math.max(0, Math.sin(t * 2 - i * 0.7)) * 0.9;
@@ -240,43 +240,10 @@ function buildCoin(THREE, scene, renderer) {
     back.rotation.y = Math.PI;
     back.position.z = -0.085;
     group.add(back);
-    return (t, dt) => {
+    return (t, dt, s) => {
         group.rotation.y += dt * 0.8;
+        group.rotation.x = 0.28 + (s || 0) * 0.35;
         group.position.y = Math.sin(t * 0.9) * 0.08;
-    };
-}
-
-// about — the mathematician: a wireframe torus knot over a faint solid core.
-function buildKnot(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const geo = new THREE.TorusKnotGeometry(0.72, 0.22, 140, 20);
-    const core = new THREE.Mesh(
-        geo,
-        new THREE.MeshStandardMaterial({
-            color: BLUE,
-            transparent: true,
-            opacity: 0.1,
-            roughness: 0.6,
-            metalness: 0,
-            depthWrite: false,
-        })
-    );
-    const wire = new THREE.Mesh(
-        geo,
-        new THREE.MeshStandardMaterial({
-            color: BLUE,
-            wireframe: true,
-            roughness: 0.45,
-            metalness: 0.1,
-        })
-    );
-    group.add(core);
-    group.add(wire);
-    group.rotation.x = 0.4;
-    return (t, dt) => {
-        group.rotation.y += dt * 0.25;
-        group.rotation.x = 0.4 + Math.sin(t * 0.2) * 0.12;
     };
 }
 
@@ -309,12 +276,12 @@ function buildBeacon(THREE, scene) {
         rings.push({ mesh: ring, mat, phase: i / 3 });
     }
     const PERIOD = 2.5; // seconds per ping: slow, comfort-safe
-    return (t) => {
+    return (t, dt, s) => {
         orb.material.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.3;
         rings.forEach((r) => {
-            const k = ((t / PERIOD) + r.phase) % 1;
-            const s = 0.3 + k * 1.6;
-            r.mesh.scale.set(s, s, s);
+            const k = ((t / PERIOD) + r.phase + (s || 0) * 0.15) % 1;
+            const size = 0.3 + k * 1.6;
+            r.mesh.scale.set(size, size, size);
             r.mat.opacity = (1 - k) * 0.75;
         });
     };
@@ -326,7 +293,6 @@ const BUILDERS = {
     orbits: buildOrbits,
     blocks: buildBlocks,
     coin: buildCoin,
-    knot: buildKnot,
     beacon: buildBeacon,
 };
 
@@ -353,8 +319,9 @@ function initScene(THREE, canvas) {
         return;
     }
     sizeToCanvas(renderer, camera);
-    const state = { renderer, scene, camera, update, canvas, visible: true, rafId: null, t: 0, last: 0 };
+    const state = { renderer, scene, camera, update, canvas, visible: true, rafId: null, t: 0, last: 0, scrollP: 0 };
     live.push(state);
+    measureScroll();
     if (reduceMotion || !update) {
         if (update) update(0.6, 0); // settle one composed frame, then stop
         renderer.render(scene, camera);
@@ -366,7 +333,7 @@ function initScene(THREE, canvas) {
         const dt = Math.min(0.05, state.last ? (now - state.last) / 1000 : 0.016);
         state.last = now;
         state.t += dt;
-        update(state.t, dt);
+        update(state.t, dt, state.scrollP || 0);
         renderer.render(scene, camera);
         state.rafId = requestAnimationFrame(frame);
     };
@@ -418,8 +385,30 @@ async function boot() {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
             live.forEach((state) => sizeToCanvas(state.renderer, state.camera));
+            measureScroll();
         }, 150);
     });
 }
+
+// Scroll progress per canvas (-1..1 across the viewport center). Builders add
+// it to their motion so scenes turn, tilt, and phase as you scroll past.
+// Reduced-motion renders one static frame, so this never animates there.
+let scrollTick = false;
+function measureScroll() {
+    const vh = window.innerHeight || 1;
+    live.forEach((state) => {
+        const r = state.canvas.getBoundingClientRect();
+        const c = r.top + r.height / 2 - vh / 2;
+        state.scrollP = Math.max(-1, Math.min(1, -(c / (vh / 2))));
+    });
+}
+window.addEventListener('scroll', () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+        scrollTick = false;
+        measureScroll();
+    });
+}, { passive: true });
 
 boot();
