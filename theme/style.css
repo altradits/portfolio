@@ -56,7 +56,7 @@ License: MIT License
 body {
   background-color: var(--al-surface-bg);
   color: var(--al-text-primary);
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
