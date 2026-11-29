@@ -1311,3 +1311,288 @@ button {
     display: none;
   }
 }
+
+/* ---------- Section 3D marks (decorative, JS-gated) ---------- */
+
+.fx3d {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 1.25rem;
+  pointer-events: none;
+}
+
+.site-main > section:not(.portfolio-hero) {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .fx3d {
+    position: absolute;
+    z-index: 0;
+    margin: 0;
+    width: 190px;
+    height: 190px;
+    top: 6rem;
+    right: clamp(1.25rem, 4vw, 4rem);
+  }
+
+  /* About uses a two-column grid on desktop: keep the mark in flow. */
+  #about .fx3d {
+    position: static;
+    margin: 0 auto 2rem;
+  }
+}
+
+@media (min-width: 1600px) {
+  .fx3d {
+    width: 220px;
+    height: 220px;
+  }
+}
+
+/* ---------- Deployment filters ---------- */
+
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  margin: -1.5rem 0 2.5rem;
+}
+
+.work-filter {
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid #c6cfd5;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--portfolio-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.work-filter:hover {
+  border-color: var(--portfolio-blue);
+  color: var(--portfolio-blue);
+}
+
+.work-filter.is-active {
+  border-color: var(--portfolio-ink);
+  background: var(--portfolio-ink);
+  color: #fff;
+}
+
+.work-filter-note {
+  min-height: 1.5rem;
+  margin: -1.5rem 0 1.5rem;
+  color: var(--portfolio-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+#deployments .is-hidden {
+  display: none;
+}
+
+@keyframes work-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#deployments .is-popping {
+  animation: work-pop 280ms ease;
+}
+
+/* ---------- Featured case meta ---------- */
+
+.work-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.5rem;
+  width: 100%;
+  margin: 1.25rem 0 0;
+}
+
+.work-meta div {
+  margin: 0;
+}
+
+.work-meta dt {
+  margin: 0 0 0.15rem;
+  color: var(--portfolio-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.work-meta dd {
+  margin: 0;
+  color: var(--portfolio-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+  }
+}
+
+/* ---------- Hero scroll cue ---------- */
+
+.hero-scroll {
+  position: absolute;
+  z-index: 10;
+  bottom: 1.5rem;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--portfolio-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: translateX(-50%);
+}
+
+.hero-scroll:hover {
+  color: var(--portfolio-blue);
+}
+
+.hero-scroll svg {
+  animation: cue-drop 2.2s ease-in-out infinite;
+}
+
+@keyframes cue-drop {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (max-width: 640px) {
+  .work-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #deployments .is-popping {
+    animation: none;
+  }
+
+  .live-dot {
+    animation: none;
+  }
+
+  .hero-scroll svg {
+    animation: none;
+  }
+}
+
+/* ---------- Tracked open-source challenges ---------- */
+
+.oss-track {
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid rgba(16, 24, 32, 0.1);
+}
+
+.oss-track-head h3 {
+  margin: 0 0 0.5rem;
+  color: var(--portfolio-ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.oss-track-head p {
+  margin: 0 0 1.75rem;
+  color: #3f4a54;
+  line-height: 1.7;
+}
+
+.oss-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oss-tiles a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 1.5rem 1rem;
+  border: 1px solid rgba(16, 24, 32, 0.13);
+  border-radius: 4px;
+  background: #fff;
+  text-align: center;
+  text-decoration: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.oss-tiles a:hover {
+  border-color: rgba(74, 111, 195, 0.46);
+  box-shadow: 0 12px 30px rgba(16, 24, 32, 0.08);
+  transform: translateY(-3px);
+}
+
+.oss-tiles img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.oss-tiles span {
+  color: var(--portfolio-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.oss-tiles small {
+  color: var(--portfolio-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.oss-track-note {
+  margin: 1.25rem 0 0;
+  color: var(--portfolio-muted);
+  font-size: 0.88rem;
+}
