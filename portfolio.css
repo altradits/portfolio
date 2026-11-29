@@ -455,13 +455,11 @@ button {
 
 /* ---------- Capability & path rows ---------- */
 
-.cap-list,
-.path-list {
+.cap-list {
   border-top: 1px solid var(--portfolio-line);
 }
 
-.cap-row,
-.path-row {
+.cap-row {
   display: grid;
   grid-template-columns: 4rem minmax(0, 1fr) auto;
   gap: 1.5rem;
@@ -516,14 +514,6 @@ button {
   border-color: var(--portfolio-blue);
   background: #f5f7fb;
   color: var(--portfolio-blue);
-}
-
-.path-list {
-  margin-bottom: 2.5rem;
-}
-
-.path-cta {
-  display: flex;
 }
 
 /* ---------- Work showcase ---------- */
@@ -701,51 +691,6 @@ button {
 
 .work-spotlight .work-body {
   justify-content: center;
-}
-
-/* ---------- Stat band ---------- */
-
-.stat-band {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-
-.stat {
-  padding: 1.5rem 0 0;
-  border-top: 3px solid var(--portfolio-ink);
-}
-
-.stat-num {
-  margin: 0;
-  color: var(--portfolio-ink);
-  font-family: var(--portfolio-display);
-  font-size: 3rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.stat h3 {
-  margin: 0.6rem 0 0.4rem;
-  color: var(--portfolio-ink);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.stat p {
-  margin: 0;
-  color: var(--portfolio-muted);
-  font-size: 0.92rem;
-  line-height: 1.65;
-}
-
-.stat-note {
-  max-width: 44rem;
-  margin: 2rem 0 0;
-  color: var(--portfolio-muted);
-  font-size: 0.9rem;
-  line-height: 1.7;
 }
 
 /* ---------- Open source rows ---------- */
@@ -943,14 +888,10 @@ button {
   width: 100%;
 }
 
-.contact-links a {
-  min-height: 44px;
+.contact-alt .contact-secondary-cta {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
-  text-underline-offset: 0.2em;
-}
-
-.contact-links .contact-secondary-cta {
   justify-content: center;
   padding: 0.65rem 1rem;
   border: 1px solid #c6cfd5;
@@ -961,7 +902,7 @@ button {
   transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
 }
 
-.contact-links .contact-secondary-cta:hover {
+.contact-alt .contact-secondary-cta:hover {
   border-color: var(--portfolio-blue);
   background: #f5f7fb;
   color: var(--portfolio-blue);
@@ -1047,10 +988,6 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .stat-band {
-    grid-template-columns: 1fr;
-  }
-
   .oss-row {
     grid-template-columns: 1fr;
     gap: 0.75rem;
@@ -1065,8 +1002,7 @@ button {
     max-width: 26rem;
   }
 
-  .cap-row,
-  .path-row {
+  .cap-row {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
@@ -1288,7 +1224,7 @@ button {
   text-wrap: balance;
 }
 
-.contact-links a {
+.contact-alt a {
   overflow-wrap: anywhere;
 }
 
@@ -1595,4 +1531,80 @@ button {
   margin: 1.25rem 0 0;
   color: var(--portfolio-muted);
   font-size: 0.88rem;
+}
+
+/* ---------- Show-first-4 deployments ---------- */
+
+#deployments .work-grid:not(.is-open) .is-extra {
+  display: none;
+}
+
+.work-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.work-more {
+  min-height: 44px;
+  padding: 0.7rem 1.5rem;
+  border: 1px solid #c6cfd5;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--portfolio-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+
+.work-more:hover {
+  border-color: var(--portfolio-blue);
+  color: var(--portfolio-blue);
+}
+
+/* ---------- Contact path strip ---------- */
+
+.path-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 0 2.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.path-strip li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(16, 24, 32, 0.13);
+  border-radius: 4px;
+  background: #fff;
+  text-align: left;
+}
+
+.path-strip strong {
+  color: var(--portfolio-ink);
+  font-size: 0.95rem;
+}
+
+.path-strip span {
+  color: var(--portfolio-muted);
+  font-size: 0.82rem;
+}
+
+.contact-alt {
+  margin: 0 0 2.5rem;
+  color: var(--portfolio-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+  .path-strip {
+    grid-template-columns: 1fr;
+  }
 }

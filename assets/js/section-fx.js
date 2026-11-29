@@ -42,18 +42,6 @@ const loadThree = (() => {
     };
 })();
 
-// Deterministic pseudo-random so layouts are stable between loads.
-function mulberry32(seed) {
-    let a = seed >>> 0;
-    return () => {
-        a |= 0;
-        a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 function makeRenderer(THREE, canvas) {
     const renderer = new THREE.WebGLRenderer({
         canvas,
@@ -77,20 +65,6 @@ function studioLights(THREE, scene) {
     const fill = new THREE.DirectionalLight(0xdde6ff, 0.7);
     fill.position.set(-5, -2, 3);
     scene.add(fill);
-}
-
-function softSprite(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.4, 'rgba(255,255,255,0.7)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
 }
 
 // Tiny procedural studio for metal reflections (coin only). No addons needed.
@@ -200,78 +174,6 @@ function buildBlocks(THREE, scene) {
     };
 }
 
-// network — "Results you can use": a telemetry constellation of linked nodes.
-function buildConstellation(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const rand = mulberry32(20260629);
-    const COUNT = 14;
-    const base = new Float32Array(COUNT * 3);
-    const pos = new Float32Array(COUNT * 3);
-    const col = new Float32Array(COUNT * 3);
-    const cBlue = new THREE.Color(BLUE);
-    const cCoral = new THREE.Color(CORAL);
-    const tmp = new THREE.Color();
-    for (let i = 0; i < COUNT; i++) {
-        const a = rand() * Math.PI * 2;
-        const r = 0.4 + rand() * 1.2;
-        base[i * 3] = Math.cos(a) * r;
-        base[i * 3 + 1] = (rand() - 0.5) * 2.4;
-        base[i * 3 + 2] = Math.sin(a) * r * 0.7;
-        tmp.copy(rand() < 0.25 ? cCoral : cBlue);
-        col[i * 3] = tmp.r;
-        col[i * 3 + 1] = tmp.g;
-        col[i * 3 + 2] = tmp.b;
-    }
-    pos.set(base);
-    const pointsGeo = new THREE.BufferGeometry();
-    pointsGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    pointsGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const points = new THREE.Points(
-        pointsGeo,
-        new THREE.PointsMaterial({
-            size: 0.16,
-            map: softSprite(THREE),
-            vertexColors: true,
-            transparent: true,
-            opacity: 0.95,
-            depthWrite: false,
-            sizeAttenuation: true,
-        })
-    );
-    points.frustumCulled = false;
-    group.add(points);
-    const linePos = [];
-    for (let i = 0; i < COUNT; i++) {
-        for (let j = i + 1; j < COUNT; j++) {
-            const dx = base[i * 3] - base[j * 3];
-            const dy = base[i * 3 + 1] - base[j * 3 + 1];
-            const dz = base[i * 3 + 2] - base[j * 3 + 2];
-            if (dx * dx + dy * dy + dz * dz < 1.1) {
-                linePos.push(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
-                linePos.push(base[j * 3], base[j * 3 + 1], base[j * 3 + 2]);
-            }
-        }
-    }
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(linePos), 3));
-    const lines = new THREE.LineSegments(
-        lineGeo,
-        new THREE.LineBasicMaterial({ color: BLUE, transparent: true, opacity: 0.35 })
-    );
-    group.add(lines);
-    const attr = pointsGeo.getAttribute('position');
-    return (t) => {
-        group.rotation.y = t * 0.12;
-        const arr = attr.array;
-        for (let i = 0; i < COUNT; i++) {
-            arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.08;
-        }
-        attr.needsUpdate = true;
-        lines.material.opacity = 0.3 + Math.sin(t * 1.4) * 0.08;
-    };
-}
-
 // Drawn "B" with two strokes so the coin never depends on a font having U+20BF.
 function bitcoinFaceTexture(THREE) {
     const S = 256;
@@ -378,41 +280,6 @@ function buildKnot(THREE, scene) {
     };
 }
 
-// architecture — "Three ways to start": three ascending pillars with glowing tips.
-function buildPillars(THREE, scene) {
-    const group = new THREE.Group();
-    scene.add(group);
-    const tips = [];
-    const cols = [ZINC, BLUE, BLUE];
-    [0.9, 1.4, 1.9].forEach((h, i) => {
-        const bar = new THREE.Mesh(
-            new THREE.BoxGeometry(0.42, h, 0.42),
-            new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.4, metalness: 0.15 })
-        );
-        bar.position.set((i - 1) * 0.72, h / 2 - 0.95, 0);
-        group.add(bar);
-        const tipColor = i === 2 ? CORAL : BLUE;
-        const tipMat = new THREE.MeshStandardMaterial({
-            color: tipColor,
-            emissive: tipColor,
-            emissiveIntensity: 1.4,
-            roughness: 0.4,
-            metalness: 0,
-        });
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 24), tipMat);
-        tip.position.set((i - 1) * 0.72, h - 0.95 + 0.12, 0);
-        group.add(tip);
-        tips.push(tipMat);
-    });
-    group.rotation.y = -0.3;
-    return (t) => {
-        group.rotation.y = -0.3 + Math.sin(t * 0.18) * 0.14;
-        tips.forEach((mat, i) => {
-            mat.emissiveIntensity = 1.1 + Math.max(0, Math.sin(t * 1.6 - i * 0.9)) * 1.2;
-        });
-    };
-}
-
 // contact — "Send your brief": a beacon orb with slow expanding pings.
 function buildBeacon(THREE, scene) {
     const group = new THREE.Group();
@@ -458,10 +325,8 @@ function buildBeacon(THREE, scene) {
 const BUILDERS = {
     orbits: buildOrbits,
     blocks: buildBlocks,
-    constellation: buildConstellation,
     coin: buildCoin,
     knot: buildKnot,
-    pillars: buildPillars,
     beacon: buildBeacon,
 };
 
