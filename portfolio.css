@@ -496,10 +496,15 @@ button {
 }
 
 .work-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
   perspective: 1400px;
+}
+
+.work-grid > .work-card {
+  flex: 1 1 20rem;
+  min-width: min(100%, 20rem);
 }
 
 .work-card {
@@ -813,10 +818,6 @@ button {
     padding: 1.75rem;
   }
 
-  .work-grid {
-    grid-template-columns: 1fr;
-  }
-
   .oss-row {
     grid-template-columns: 1fr;
     gap: 0.75rem;
@@ -1031,33 +1032,6 @@ button {
   cursor: pointer;
 }
 
-.media-live {
-  position: absolute;
-  z-index: 2;
-  top: 0.8rem;
-  left: 0.8rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(6px);
-  color: var(--portfolio-ink);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.media-live i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #16a34a;
-  animation: live-pulse 2s ease-in-out infinite;
-}
-
 .work-media::before {
   content: '\2197';
   position: absolute;
@@ -1086,6 +1060,64 @@ button {
 .work-featured:focus-within .work-media::before {
   opacity: 1;
   transform: none;
+}
+
+/* Orbiting satellites while a project cover is hovered or focused. */
+
+.media-orbit {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  height: 80%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+.media-orbit i {
+  position: absolute;
+  inset: -5px;
+  animation: orbit-spin 2.8s linear infinite;
+}
+
+.media-orbit i:last-child {
+  animation-duration: 4.2s;
+  animation-direction: reverse;
+}
+
+.media-orbit i::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 4px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--portfolio-coral);
+  box-shadow: 0 0 10px rgba(229, 82, 82, 0.9);
+}
+
+.media-orbit i:last-child::after {
+  background: var(--portfolio-blue);
+  box-shadow: 0 0 10px rgba(74, 111, 195, 0.9);
+}
+
+.work-card:hover .media-orbit,
+.work-featured:hover .media-orbit,
+.work-card:focus-within .media-orbit,
+.work-featured:focus-within .media-orbit {
+  opacity: 1;
+}
+
+@keyframes orbit-spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 /* ---------- Type refinements ---------- */
@@ -1123,8 +1155,8 @@ button {
 
 .footer-coin {
   display: block;
-  width: 148px;
-  height: 148px;
+  width: 120px;
+  height: 120px;
   margin: 0 auto;
   pointer-events: auto;
   touch-action: pan-y;
@@ -1142,21 +1174,8 @@ button {
 
 @media (min-width: 1024px) {
   .footer-coin {
-    width: 172px;
-    height: 172px;
-  }
-}
-
-/* Pulsing dot shared by the live badges. */
-
-@keyframes live-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
-  }
-
-  50% {
-    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+    width: 132px;
+    height: 132px;
   }
 }
 
@@ -1203,12 +1222,12 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .media-live i {
-    animation: none;
-  }
-
   .work-media::before {
     transition: none;
+  }
+
+  .media-orbit {
+    display: none;
   }
 
   .hero-scroll svg {
