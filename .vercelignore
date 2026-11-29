@@ -15,6 +15,7 @@ README.md
 BRAND_IDENTITY_GUIDELINES.md
 skills-lock.json
 agent/
+tests/
 
 # Local-only and OS files (also gitignored, listed here for `vercel deploy` from a dirty tree).
 .env*
