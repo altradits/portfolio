@@ -57,8 +57,8 @@
 <a class="skip-link" href="#primary">Skip to content</a>
 
 <!-- Site navigation -->
-<header class="fixed top-4 sm:top-6 left-0 right-0 z-50 flex justify-center px-4">
-    <nav class="site-nav flex items-center justify-between w-full max-w-7xl 2xl:max-w-[1600px] px-5 sm:px-8 py-2.5 sm:py-3 bg-white/90 backdrop-blur-xl border border-zinc-200/80 rounded-full shadow-lg" aria-label="Main navigation">
+<header class="fixed top-0 left-0 right-0 z-50 flex justify-center">
+    <nav class="site-nav flex items-center justify-between w-full px-5 sm:px-8 py-2.5 sm:py-3 bg-white/90 backdrop-blur-xl border border-zinc-200/80 shadow-lg" aria-label="Main navigation">
 
         <!-- Prominent Altradits Brand Logo -->
         <a href="#hero" class="flex items-center group transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] py-0.5" aria-label="Altradits Home">
@@ -1055,6 +1055,49 @@
         sections.forEach((sec) => observer.observe(sec.el));
     };
 
+    // Navbar morph (loopsii-style): a full-bleed bar at rest becomes a
+    // compact floating pill as you scroll, scrubbed over the first 120px.
+    // Authored markup is the top state, so no-JS and reduced-motion stay
+    // a usable static bar.
+    const initializeNavMorph = () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const header = document.querySelector('header');
+        const nav = header ? header.querySelector('.site-nav') : null;
+        if (!header || !nav) return;
+        let tick = false;
+        const apply = () => {
+            tick = false;
+            const y = window.scrollY || 0;
+            const p = Math.max(0, Math.min(1, y / 120));
+            if (p <= 0) {
+                header.style.top = '';
+                header.style.paddingLeft = '';
+                header.style.paddingRight = '';
+                nav.style.maxWidth = '';
+                nav.style.borderRadius = '';
+                return;
+            }
+            const e = p * p * (3 - 2 * p);
+            const gap = (window.innerWidth >= 640 ? 24 : 16) * e;
+            header.style.top = `${gap.toFixed(1)}px`;
+            header.style.paddingLeft = `${(16 * e).toFixed(1)}px`;
+            header.style.paddingRight = `${(16 * e).toFixed(1)}px`;
+            const fullW = header.clientWidth;
+            const target = Math.min(window.innerWidth >= 1536 ? 1600 : 1152, fullW - 32);
+            nav.style.maxWidth = `${(fullW - (fullW - target) * e).toFixed(1)}px`;
+            nav.style.borderRadius = `${Math.round(e * 999)}px`;
+        };
+        const kick = () => {
+            if (!tick) {
+                tick = true;
+                requestAnimationFrame(apply);
+            }
+        };
+        window.addEventListener('scroll', kick, { passive: true });
+        window.addEventListener('resize', kick);
+        apply();
+    };
+
     const initializeHero = () => {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const start2D = () => {
@@ -1079,6 +1122,7 @@
         initializeCue();
         initializeWorkMotion();
         initializeStageMotion();
+        initializeNavMorph();
     };
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeHero, { once: true });
