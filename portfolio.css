@@ -471,7 +471,41 @@ button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   padding: 2.5rem;
+}
+
+.work-ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-ticks li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--portfolio-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.work-ticks li::before {
+  content: '\2713';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+  border-radius: 50%;
+  background: #eef4ff;
+  color: var(--portfolio-blue);
+  font-size: 0.75rem;
+  font-weight: 800;
 }
 
 .work-kicker {
