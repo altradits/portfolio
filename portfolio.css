@@ -1136,10 +1136,21 @@ button {
 
 .fx3d {
   display: block;
-  width: 150px;
-  height: 150px;
+  width: 160px;
+  height: 160px;
   margin: 0 auto 1.25rem;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx3d {
+    cursor: grab;
+  }
+
+  .fx3d:active {
+    cursor: grabbing;
+  }
 }
 
 .site-main > section:not(.portfolio-hero) {
@@ -1151,8 +1162,8 @@ button {
     position: absolute;
     z-index: 0;
     margin: 0;
-    width: 190px;
-    height: 190px;
+    width: 210px;
+    height: 210px;
     top: 6rem;
     right: clamp(1.25rem, 4vw, 4rem);
   }
@@ -1160,8 +1171,8 @@ button {
 
 @media (min-width: 1600px) {
   .fx3d {
-    width: 220px;
-    height: 220px;
+    width: 260px;
+    height: 260px;
   }
 }
 

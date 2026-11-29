@@ -135,10 +135,11 @@ function buildOrbits(THREE, scene) {
         group.add(ringPivot);
         sats.push({ pivot: ringPivot, sat, r: track.r, speed: track.speed, a: (i * Math.PI * 2) / 3 });
     });
-    return (t, dt, s) => {
-        group.rotation.y = Math.sin(t * 0.15) * 0.3 + (s || 0) * 0.9;
+    return (t, dt, s, px, py, e) => {
+        group.rotation.y = Math.sin(t * 0.15) * 0.3 + s * 0.9;
+        group.rotation.x = py * 0.35;
         sats.forEach((st) => {
-            st.a += dt * st.speed;
+            st.a += dt * st.speed * (1 + e * 2);
             st.sat.position.set(Math.cos(st.a) * st.r, Math.sin(st.a) * st.r, 0);
         });
     };
@@ -165,11 +166,12 @@ function buildBlocks(THREE, scene) {
         mats.push(mat);
     }
     group.rotation.y = -0.35;
-    return (t, dt, s) => {
-        group.rotation.y = -0.35 + Math.sin(t * 0.2) * 0.12 + (s || 0) * 0.5;
-        group.position.y = Math.sin(t * 0.8) * 0.05;
+    return (t, dt, s, px, py, e) => {
+        group.rotation.y = -0.35 + Math.sin(t * 0.2) * 0.12 + s * 0.5;
+        group.rotation.x = py * 0.2;
+        group.position.y = Math.sin(t * 0.8) * (0.05 + e * 0.1);
         mats.forEach((mat, i) => {
-            mat.emissiveIntensity = Math.max(0, Math.sin(t * 2 - i * 0.7)) * 0.9;
+            mat.emissiveIntensity = Math.max(0, Math.sin(t * (2 + e * 3) - i * 0.7)) * (0.9 + e * 0.6);
         });
     };
 }
@@ -240,9 +242,9 @@ function buildCoin(THREE, scene, renderer) {
     back.rotation.y = Math.PI;
     back.position.z = -0.085;
     group.add(back);
-    return (t, dt, s) => {
-        group.rotation.y += dt * 0.8;
-        group.rotation.x = 0.28 + (s || 0) * 0.35;
+    return (t, dt, s, px, py, e) => {
+        group.rotation.y += dt * (0.8 + e * 3);
+        group.rotation.x = 0.28 + s * 0.35 + py * 0.3;
         group.position.y = Math.sin(t * 0.9) * 0.08;
     };
 }
@@ -276,10 +278,14 @@ function buildBeacon(THREE, scene) {
         rings.push({ mesh: ring, mat, phase: i / 3 });
     }
     const PERIOD = 2.5; // seconds per ping: slow, comfort-safe
-    return (t, dt, s) => {
-        orb.material.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.3;
+    let pingPhase = 0;
+    return (t, dt, s, px, py, e) => {
+        pingPhase += dt * (1 + e * 1.5);
+        orb.material.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.3 + e * 0.8;
+        const orbScale = 1 + e * 0.3;
+        orb.scale.set(orbScale, orbScale, orbScale);
         rings.forEach((r) => {
-            const k = ((t / PERIOD) + r.phase + (s || 0) * 0.15) % 1;
+            const k = ((pingPhase / PERIOD) + r.phase + s * 0.15) % 1;
             const size = 0.3 + k * 1.6;
             r.mesh.scale.set(size, size, size);
             r.mat.opacity = (1 - k) * 0.75;
@@ -319,11 +325,30 @@ function initScene(THREE, canvas) {
         return;
     }
     sizeToCanvas(renderer, camera);
-    const state = { renderer, scene, camera, update, canvas, visible: true, rafId: null, t: 0, last: 0, scrollP: 0 };
+    const state = {
+        renderer, scene, camera, update, canvas,
+        visible: true, rafId: null, t: 0, last: 0, scrollP: 0,
+        px: 0, py: 0, tx: 0, ty: 0, excite: 0, intro: 0,
+        group: scene.children.find((o) => o.isGroup) || null,
+    };
     live.push(state);
     measureScroll();
+    const trackPointer = (ev) => {
+        const r = canvas.getBoundingClientRect();
+        state.tx = ((ev.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+        state.ty = -(((ev.clientY - r.top) / Math.max(1, r.height)) * 2 - 1);
+    };
+    canvas.addEventListener('pointermove', trackPointer);
+    canvas.addEventListener('pointerdown', (ev) => {
+        trackPointer(ev);
+        state.excite = 1;
+    });
+    canvas.addEventListener('pointerleave', () => {
+        state.tx = 0;
+        state.ty = 0;
+    });
     if (reduceMotion || !update) {
-        if (update) update(0.6, 0); // settle one composed frame, then stop
+        if (update) update(0.6, 0, 0, 0, 0, 0); // settle one composed frame, then stop
         renderer.render(scene, camera);
         return;
     }
@@ -333,7 +358,15 @@ function initScene(THREE, canvas) {
         const dt = Math.min(0.05, state.last ? (now - state.last) / 1000 : 0.016);
         state.last = now;
         state.t += dt;
-        update(state.t, dt, state.scrollP || 0);
+        state.excite *= Math.exp(-2.5 * dt);
+        if (state.excite < 0.01) state.excite = 0;
+        state.px += (state.tx - state.px) * Math.min(1, dt * 6);
+        state.py += (state.ty - state.py) * Math.min(1, dt * 6);
+        if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / 0.9);
+        const ie = 1 - Math.pow(1 - state.intro, 3);
+        if (state.group) state.group.scale.setScalar(0.55 + 0.45 * ie);
+        camera.position.z = 5.4 + (1 - ie) * 1.8 - Math.abs(state.scrollP || 0) * 0.4;
+        update(state.t, dt, state.scrollP || 0, state.px, state.py, state.excite);
         renderer.render(scene, camera);
         state.rafId = requestAnimationFrame(frame);
     };
