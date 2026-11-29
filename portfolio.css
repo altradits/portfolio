@@ -151,24 +151,6 @@ button {
   animation: copy-arrive 0.75s 0.08s both;
 }
 
-.hero-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0 0 1.7rem;
-  color: var(--portfolio-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero-eyebrow span {
-  width: 1.8rem;
-  height: 1px;
-  background: var(--portfolio-coral);
-}
-
 .hero-copy h1 {
   max-width: 780px;
   margin: 0 0 1.5rem;
@@ -920,11 +902,6 @@ button {
 
   .hero-copy {
     padding: 0;
-  }
-
-  .hero-eyebrow {
-    margin-bottom: 1rem;
-    font-size: 0.7rem;
   }
 
   .hero-copy h1 {
