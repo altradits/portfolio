@@ -844,7 +844,7 @@
         if (!('IntersectionObserver' in window)) return;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const targets = document.querySelectorAll(
-            '.site-main > section:not(.portfolio-hero) > div:first-child > div:first-of-type, .work-featured, .contact-card'
+            '.site-main > section:not(.portfolio-hero) > div:first-child > div:first-of-type, .work-featured, .work-archive, .contact-card'
         );
         if (!targets.length) return;
         document.documentElement.classList.add('reveal-init');
@@ -873,6 +873,188 @@
         });
     };
 
+    // Product cards react to scroll and pointer: they rise in staggered as
+    // they enter, tilt gently with scroll position and pointer, lift on
+    // hover, and their covers parallax. Transform/opacity only; cards stay
+    // fully visible without JS or under prefers-reduced-motion.
+    const initializeWorkMotion = () => {
+        if (!('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const section = document.getElementById('deployments');
+        const cards = Array.from(document.querySelectorAll('#deployments .work-grid .work-card'));
+        if (!section || !cards.length) return;
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const state = cards.map((card) => ({
+            card,
+            img: card.querySelector('.work-media img'),
+            rx: 0, ry: 0, prx: 0, pry: 0, lift: 0, tLift: 0,
+        }));
+        state.forEach((st) => {
+            st.card.addEventListener('pointermove', (ev) => {
+                const r = st.card.getBoundingClientRect();
+                st.pry = (((ev.clientX - r.left) / r.width) * 2 - 1) * 7;
+                st.prx = -(((ev.clientY - r.top) / r.height) * 2 - 1) * 7;
+            });
+            st.card.addEventListener('pointerenter', () => { st.tLift = -6; });
+            st.card.addEventListener('pointerleave', () => {
+                st.prx = 0; st.pry = 0; st.tLift = 0;
+            });
+        });
+        let rafId = null;
+        let inView = false;
+        const tick = () => {
+            rafId = null;
+            if (!inView || document.hidden) return;
+            const vh = window.innerHeight || 1;
+            state.forEach((st) => {
+                const r = st.card.getBoundingClientRect();
+                const revealP = clamp01((vh * 0.92 - r.top) / (vh * 0.3));
+                const centerD = (r.top + r.height / 2 - vh / 2) / (vh / 2);
+                const scrollRX = Math.max(-8, Math.min(8, -centerD * 5));
+                st.rx += (st.prx - st.rx) * 0.12;
+                st.ry += (st.pry - st.ry) * 0.12;
+                st.lift += (st.tLift - st.lift) * 0.15;
+                st.card.style.transform =
+                    `translate3d(0, ${((1 - revealP) * 36 + st.lift).toFixed(1)}px, 0) ` +
+                    `rotateX(${(scrollRX + st.rx).toFixed(2)}deg) ` +
+                    `rotateY(${st.ry.toFixed(2)}deg)`;
+                st.card.style.opacity = revealP < 1 ? revealP.toFixed(3) : '';
+                if (st.img) {
+                    const par = Math.max(-1, Math.min(1, centerD));
+                    st.img.style.transform = `scale(1.06) translateY(${(par * -12).toFixed(1)}px)`;
+                }
+            });
+            rafId = requestAnimationFrame(tick);
+        };
+        const kick = () => {
+            if (rafId === null && inView && !document.hidden) rafId = requestAnimationFrame(tick);
+        };
+        document.addEventListener('visibilitychange', kick);
+        new IntersectionObserver((entries) => {
+            inView = entries[0].isIntersecting;
+            kick();
+        }, { threshold: 0 }).observe(section);
+    };
+
+    // Stage motion: every section answers scroll and pointer. Scroll scrubs
+    // entrances (rise + fade, staggered by position); the pointer parallaxes
+    // layers by depth and pulls buttons magnetically. One rAF loop across
+    // visible sections, reads batched before writes, transform/opacity only.
+    // Fully static without JS or under prefers-reduced-motion. Elements
+    // owned by other engines (hero copy, work-grid cards, 3D canvases,
+    // ticker) are never touched.
+    const initializeStageMotion = () => {
+        if (!('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        // [selector, depth px, scrollRise, magnetic]
+        const ROLES = [
+            ['.cap-row', 10, true, false],
+            ['.oss-row', 10, true, false],
+            ['.oss-tiles li', 14, true, false],
+            ['.path-strip li', 8, true, false],
+            ['.finale-about', 8, true, false],
+            ['.work-featured', 12, false, false],
+            ['.contact-card', 10, false, false],
+            ['.btn-primary, .btn-secondary, .work-cta, .hero-primary, .hero-secondary', 0, false, true],
+        ];
+        const sections = Array.from(document.querySelectorAll('.site-main > section')).map((el) => ({
+            el, inView: false, px: 0, py: 0, nodes: [],
+        }));
+        if (!sections.length) return;
+        sections.forEach((sec) => {
+            ROLES.forEach(([sel, depth, rise, magnetic]) => {
+                sec.el.querySelectorAll(sel).forEach((node) => {
+                    sec.nodes.push({ el: node, depth, rise, magnetic, cx: 0, cy: 0 });
+                });
+            });
+            sec.el.addEventListener('pointermove', (ev) => {
+                const r = sec.el.getBoundingClientRect();
+                sec.px = (((ev.clientX - r.left) / r.width) * 2 - 1) || 0;
+                sec.py = (((ev.clientY - r.top) / r.height) * 2 - 1) || 0;
+            });
+            sec.el.addEventListener('pointerleave', () => {
+                sec.px = 0;
+                sec.py = 0;
+            });
+        });
+        const pointer = { x: 0, y: 0, active: false };
+        window.addEventListener('pointermove', (ev) => {
+            pointer.x = ev.clientX;
+            pointer.y = ev.clientY;
+            pointer.active = true;
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => {
+            pointer.active = false;
+        });
+        let rafId = null;
+        const anyVisible = () => sections.some((sec) => sec.inView);
+        const tick = () => {
+            rafId = null;
+            if (!anyVisible() || document.hidden) return;
+            const vh = window.innerHeight || 1;
+            const reads = [];
+            sections.forEach((sec) => {
+                if (!sec.inView) return;
+                sec.nodes.forEach((node) => {
+                    reads.push({ node, sec, rect: node.el.getBoundingClientRect() });
+                });
+            });
+            reads.forEach(({ node, sec, rect }) => {
+                let tx = sec.px * node.depth;
+                let ty = sec.py * node.depth * 0.7;
+                let riseY = 0;
+                let opacity = '';
+                if (node.rise) {
+                    const p = clamp01((vh * 0.94 - rect.top) / (vh * 0.32));
+                    riseY = (1 - p) * 30;
+                    opacity = p < 1 ? p.toFixed(3) : '';
+                }
+                if (node.magnetic && pointer.active) {
+                    const dx = pointer.x - (rect.left + rect.width / 2);
+                    const dy = pointer.y - (rect.top + rect.height / 2);
+                    const d = Math.hypot(dx, dy);
+                    if (d > 1 && d < 150) {
+                        const pull = (1 - d / 150) * 12;
+                        tx = (dx / d) * pull;
+                        ty = (dy / d) * pull;
+                    } else {
+                        tx = 0;
+                        ty = 0;
+                    }
+                } else if (node.magnetic) {
+                    tx = 0;
+                    ty = 0;
+                }
+                node.cx += (tx - node.cx) * 0.18;
+                node.cy += ((ty + riseY) - node.cy) * 0.18;
+                if (!node.rise && Math.abs(node.cx) + Math.abs(node.cy) < 0.06
+                    && Math.abs(tx) + Math.abs(ty + riseY) < 0.06) {
+                    node.el.style.transform = '';
+                } else {
+                    node.el.style.transform =
+                        `translate3d(${node.cx.toFixed(2)}px, ${node.cy.toFixed(2)}px, 0)`;
+                }
+                if (node.rise) node.el.style.opacity = opacity;
+            });
+            rafId = requestAnimationFrame(tick);
+        };
+        const kick = () => {
+            if (rafId === null && anyVisible() && !document.hidden) {
+                rafId = requestAnimationFrame(tick);
+            }
+        };
+        document.addEventListener('visibilitychange', kick);
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                const sec = sections.find((s) => s.el === entry.target);
+                if (sec) sec.inView = entry.isIntersecting;
+            });
+            kick();
+        }, { threshold: 0 });
+        sections.forEach((sec) => observer.observe(sec.el));
+    };
+
     const initializeHero = () => {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const start2D = () => {
@@ -895,6 +1077,8 @@
         }
         initializeReveals();
         initializeCue();
+        initializeWorkMotion();
+        initializeStageMotion();
     };
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeHero, { once: true });
