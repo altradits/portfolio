@@ -41,6 +41,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- Tailwind CSS CDN for instant rendering -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for the procedural hero scene (progressive enhancement) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        }
+    }
+    </script>
     <link rel="stylesheet" href="theme/style.css">
     <link rel="stylesheet" href="portfolio.css">
 </head>
@@ -121,6 +129,7 @@
             <img src="assets/images/optimized/hero-stanley-1600.jpg" alt="" fetchpriority="high">
         </div>
         <canvas id="hero-plasticity-canvas" aria-hidden="true"></canvas>
+        <canvas id="hero-3d" aria-hidden="true"></canvas>
         <div id="hero-tilt-card" class="hero-copy relative z-10 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto">
             <p class="hero-eyebrow"><span aria-hidden="true"></span>Stanley Chege Thuita · Software Engineer</p>
             <h1>Your next market<br>starts <em>with better rails.</em></h1>
@@ -978,7 +987,10 @@
     };
 
     const initializeHero = () => {
-        new HeroPlasticityEngine('hero-plasticity-canvas', 'hero-tilt-card');
+        if (!window.__hero3D) {
+            window.__hero2D = true;
+            new HeroPlasticityEngine('hero-plasticity-canvas', 'hero-tilt-card');
+        }
         initializeReveals();
         initializeCounters();
     };
@@ -986,6 +998,239 @@
         document.addEventListener('DOMContentLoaded', initializeHero, { once: true });
     } else {
         initializeHero();
+    }
+</script>
+
+<script type="module">
+    // Procedural 3D hero: an interactive particle field shaped like the brand
+    // swoosh wave. Sets window.__hero3D when active so the 2D engine stands
+    // down. Any failure (no WebGL, CDN blocked, reduced motion) falls back
+    // to the 2D engine or a static hero. Deferred modules run before
+    // DOMContentLoaded, so the flag is set before initializeHero decides.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const loadThree = async () => {
+        try {
+            const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('three timeout')), 6000));
+            return await Promise.race([import('three'), timeout]);
+        } catch {
+            return null;
+        }
+    };
+
+    const startScene = (THREE) => {
+        const canvas = document.getElementById('hero-3d');
+        const hero = canvas ? canvas.parentElement : null;
+        const card = document.getElementById('hero-tilt-card');
+        if (!canvas || !hero) return false;
+        let renderer = null;
+        try {
+            renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
+        } catch {
+            return false;
+        }
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+        camera.position.set(0, 0, 10);
+
+        const sprite = (() => {
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 64;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.4, 'rgba(255,255,255,0.7)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        })();
+
+        const BLUE = new THREE.Color('#4A6FC3');
+        const CORAL = new THREE.Color('#E55252');
+
+        let points = null;
+        let base = null;
+        let seeds = null;
+        let count = 0;
+
+        const build = (w, h) => {
+            const dist = camera.position.z;
+            const vH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
+            const vW = vH * camera.aspect;
+            count = Math.floor(Math.min(1600, Math.max(450, (w * h) / 900)));
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+            base = new Float32Array(count * 3);
+            seeds = new Float32Array(count * 2);
+            const tmp = new THREE.Color();
+            for (let i = 0; i < count; i++) {
+                const u = Math.random();
+                const x = (u - 0.5) * vW;
+                const ribbon = Math.sin(u * Math.PI * 3) * 0.9 + Math.cos(u * Math.PI * 2) * 0.45;
+                const spread = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+                const y = ribbon * (vH * 0.12) + spread * vH * 0.55;
+                const z = (Math.random() - 0.5) * 4;
+                base[i * 3] = x;
+                base[i * 3 + 1] = y;
+                base[i * 3 + 2] = z;
+                pos[i * 3] = x;
+                pos[i * 3 + 1] = y;
+                pos[i * 3 + 2] = z;
+                const crest = Math.min(1, Math.max(0, ribbon) * 0.9 + (Math.random() < 0.06 ? 0.8 : 0));
+                tmp.copy(BLUE).lerp(CORAL, crest);
+                col[i * 3] = tmp.r;
+                col[i * 3 + 1] = tmp.g;
+                col[i * 3 + 2] = tmp.b;
+                seeds[i * 2] = Math.random() * Math.PI * 2;
+                seeds[i * 2 + 1] = 0.4 + Math.random() * 0.9;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 0.07, map: sprite, vertexColors: true, transparent: true,
+                opacity: 0.6, depthWrite: false, sizeAttenuation: true
+            });
+            if (points) {
+                scene.remove(points);
+                points.geometry.dispose();
+                points.material.dispose();
+            }
+            points = new THREE.Points(geo, mat);
+            points.frustumCulled = false;
+            scene.add(points);
+        };
+
+        const mouse = { x: 0, y: 0, active: false };
+        const tilt = { x: 0, y: 0, targetX: 0, targetY: 0 };
+        const cam = { x: 0, y: 0 };
+        let time = 0;
+        let rafId = null;
+        let visible = true;
+
+        const resize = () => {
+            const rect = hero.getBoundingClientRect();
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            build(w, h);
+        };
+
+        const frame = () => {
+            rafId = null;
+            if (!visible || document.hidden || !points) return;
+            time += 0.016;
+            const attr = points.geometry.getAttribute('position');
+            const arr = attr.array;
+            const vH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+            const vW = vH * camera.aspect;
+            const mx = mouse.active ? mouse.x * vW * 0.5 : null;
+            const my = mouse.active ? mouse.y * vH * 0.5 : null;
+            const radius = vW * 0.12;
+            for (let i = 0; i < count; i++) {
+                const bx = base[i * 3];
+                const by = base[i * 3 + 1];
+                const bz = base[i * 3 + 2];
+                let x = bx;
+                let y = by + Math.sin(time * seeds[i * 2 + 1] + seeds[i * 2] + bx * 0.35) * 0.18;
+                if (mx !== null) {
+                    const dx = x - mx;
+                    const dy = y - my;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 > 0.0001 && d2 < radius * radius) {
+                        const d = Math.sqrt(d2);
+                        const force = (1 - d / radius) * 0.9;
+                        x += (dx / d) * force;
+                        y += (dy / d) * force;
+                    }
+                }
+                arr[i * 3] = x;
+                arr[i * 3 + 1] = y;
+                arr[i * 3 + 2] = bz;
+            }
+            attr.needsUpdate = true;
+
+            cam.x += ((mouse.active ? mouse.x * 0.7 : 0) - cam.x) * 0.05;
+            cam.y += ((mouse.active ? mouse.y * 0.45 : 0) - cam.y) * 0.05;
+            camera.position.x = cam.x;
+            camera.position.y = cam.y;
+            camera.lookAt(0, 0, 0);
+
+            if (card) {
+                tilt.x += (tilt.targetX - tilt.x) * 0.12;
+                tilt.y += (tilt.targetY - tilt.y) * 0.12;
+                card.style.transform = `perspective(1000px) rotateX(${tilt.x.toFixed(2)}deg) rotateY(${tilt.y.toFixed(2)}deg)`;
+            }
+
+            renderer.render(scene, camera);
+            rafId = requestAnimationFrame(frame);
+        };
+
+        const kick = () => {
+            if (rafId === null && visible && !document.hidden) rafId = requestAnimationFrame(frame);
+        };
+
+        hero.addEventListener('mousemove', (e) => {
+            const rect = hero.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+            mouse.active = true;
+            tilt.targetX = -mouse.y * 5.5;
+            tilt.targetY = mouse.x * 5.5;
+        });
+        hero.addEventListener('mouseleave', () => {
+            mouse.active = false;
+            tilt.targetX = 0;
+            tilt.targetY = 0;
+        });
+        hero.addEventListener('touchmove', (e) => {
+            if (!e.touches.length) return;
+            const rect = hero.getBoundingClientRect();
+            mouse.x = ((e.touches[0].clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -(((e.touches[0].clientY - rect.top) / rect.height) * 2 - 1);
+            mouse.active = true;
+        }, { passive: true });
+        hero.addEventListener('touchend', () => {
+            mouse.active = false;
+            tilt.targetX = 0;
+            tilt.targetY = 0;
+        });
+
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resize, 150);
+        });
+        document.addEventListener('visibilitychange', kick);
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                visible = entries[0].isIntersecting;
+                kick();
+            }, { threshold: 0.05 });
+            observer.observe(hero);
+        }
+
+        resize();
+        const idle = document.getElementById('hero-plasticity-canvas');
+        if (idle) idle.style.display = 'none';
+        kick();
+        return true;
+    };
+
+    if (!reduceMotion && !window.__hero2D) {
+        const THREE = await loadThree();
+        if (THREE && !window.__hero2D && !reduceMotion) {
+            if (startScene(THREE)) {
+                window.__hero3D = true;
+            }
+        }
     }
 </script>
 
