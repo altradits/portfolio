@@ -60,7 +60,7 @@ button {
   border-color: rgba(16, 24, 32, 0.1) !important;
   border-radius: 0;
   box-shadow: 0 8px 28px rgba(16, 24, 32, 0.08) !important;
-  min-height: 4.25rem;
+  min-height: 3.5rem;
 }
 
 .site-nav img {

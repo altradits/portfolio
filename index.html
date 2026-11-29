@@ -1065,7 +1065,8 @@
         const nav = header ? header.querySelector('.site-nav') : null;
         if (!header || !nav) return;
         let tick = false;
-        const apply = () => {
+        const logo = nav.querySelector('img');
+        const applyFull = () => {
             tick = false;
             const y = window.scrollY || 0;
             const p = Math.max(0, Math.min(1, y / 120));
@@ -1075,6 +1076,9 @@
                 header.style.paddingRight = '';
                 nav.style.maxWidth = '';
                 nav.style.borderRadius = '';
+                nav.style.paddingTop = '';
+                nav.style.paddingBottom = '';
+                if (logo) logo.style.height = '';
                 return;
             }
             const e = p * p * (3 - 2 * p);
@@ -1083,19 +1087,34 @@
             header.style.paddingLeft = `${(16 * e).toFixed(1)}px`;
             header.style.paddingRight = `${(16 * e).toFixed(1)}px`;
             const fullW = header.clientWidth;
-            const target = Math.min(window.innerWidth >= 1536 ? 1600 : 1152, fullW - 32);
+            const target = Math.min(880, fullW - 32);
             nav.style.maxWidth = `${(fullW - (fullW - target) * e).toFixed(1)}px`;
             nav.style.borderRadius = `${Math.round(e * 999)}px`;
+            const basePad = window.innerWidth >= 640 ? 12 : 10;
+            const pad = basePad - (basePad - 8) * e;
+            nav.style.paddingTop = `${pad.toFixed(1)}px`;
+            nav.style.paddingBottom = `${pad.toFixed(1)}px`;
+            if (logo) logo.style.height = `${(41.6 - 7.2 * e).toFixed(1)}px`;
         };
-        const kick = () => {
+        window.addEventListener('scroll', () => {
             if (!tick) {
                 tick = true;
-                requestAnimationFrame(apply);
+                requestAnimationFrame(() => {
+                    tick = false;
+                    applyFull();
+                });
             }
-        };
-        window.addEventListener('scroll', kick, { passive: true });
-        window.addEventListener('resize', kick);
-        apply();
+        }, { passive: true });
+        window.addEventListener('resize', () => {
+            if (!tick) {
+                tick = true;
+                requestAnimationFrame(() => {
+                    tick = false;
+                    applyFull();
+                });
+            }
+        });
+        applyFull();
     };
 
     const initializeHero = () => {
